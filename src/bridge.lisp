@@ -84,7 +84,12 @@
     ("cohost"
      ((:email "Email" "Cohost email address (NOTE: Cohost shut down in 2024)")
       (:password "Password" "Cohost password")
-      (:page "Page Handle" "Page handle to post on" t))))
+      (:page "Page Handle" "Page handle to post on" t)))
+    ("lemmy"
+     ((:instance "Instance URL" "Lemmy instance (e.g. https://lemmy.world)" t)
+      (:username "Username" "Your Lemmy username")
+      (:password "Password" "Your Lemmy password")
+      (:community "Community" "Default community (e.g. music@lemmy.world)"))))
   "Setup fields for each client type: (type-name ((keyword label help-text &optional optional-p)...))")
 
 (defun client-setup-fields (type-name)
@@ -96,10 +101,18 @@
 ;;; Available client types (all defined in multiposter)
 ;;; ============================================================
 
+;; Force inclusion of all client classes in the saved image
+;; Without explicit references, SBCL's tree-shaker may remove them
+(defparameter *client-classes*
+  (list (find-class 'org.shirakumo.multiposter::lemmy nil)
+        (find-class 'org.shirakumo.multiposter::bluesky nil)
+        (find-class 'org.shirakumo.multiposter::mastodon nil)))
+
 (defparameter *known-client-types*
   '(("bluesky" . "Bluesky (AT Protocol)")
     ("mastodon" . "Mastodon (ActivityPub)")
     ("discord" . "Discord (Webhook)")
+    ("lemmy" . "Lemmy (Fediverse)")
     ("git" . "Git Repository")
     ("webdav" . "WebDAV")
     ("file" . "Local File")
@@ -160,6 +173,11 @@
   (declare (ignore args))
   (unless *skip-client-setup*
     (call-next-method)))
+
+(defmethod org.shirakumo.multiposter:ready-p :around ((client org.shirakumo.multiposter:client))
+  (if *skip-client-setup*
+      t
+      (call-next-method)))
 
 (defun load-multiposter-config ()
   (setf *multiposter*
@@ -279,6 +297,7 @@ FIELD-VALUES is an alist of (keyword . string-value)."
     ((string-equal type-name "bluesky") 300)
     ((string-equal type-name "mastodon") 500)
     ((string-equal type-name "discord") 2000)
+    ((string-equal type-name "lemmy") 10000)
     ((string-equal type-name "tumblr") 4096)
     ((string-equal type-name "cohost") 3000)
     ((string-equal type-name "lichat") 1024)

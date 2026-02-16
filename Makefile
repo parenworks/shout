@@ -43,7 +43,14 @@ run-bin: $(BINARY)
 	./$(BINARY)
 
 # Install to system (no quicklisp needed - just copies the binary)
-install: $(BINARY)
+# NOTE: Do NOT depend on $(BINARY) here because sudo runs with different
+# environment (root's home, no quicklisp) which breaks the build.
+# Run 'make build' first as your normal user, then 'sudo make install'.
+install:
+	@if [ ! -f $(BINARY) ]; then \
+		echo "Error: $(BINARY) not found. Run 'make build' first (as normal user)."; \
+		exit 1; \
+	fi
 	install -d $(DESTDIR)$(BINDIR)
 	install -m 755 $(BINARY) $(DESTDIR)$(BINDIR)/
 
